@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="用于查看公网 IP 地理位置、网络归属与安全信号的可视化查询工具。"
+    />
+    <title>IP 观测台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="./" aria-label="IP 观测台首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span>IP 观测台</span>
+      </a>
+      <div class="header-meta">
+        <span class="service-state"><i></i>API 在线查询</span>
+        <a href="https://ipapi.is/developers.html" target="_blank" rel="noreferrer">
+          接口文档
+          <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="query-band" aria-labelledby="page-title">
+        <div class="query-heading">
+          <p class="eyebrow">NETWORK INTELLIGENCE</p>
+          <h1 id="page-title">看清一个 IP<br />从哪里来。</h1>
+        </div>
+
+        <form id="lookup-form" class="lookup-form" novalidate>
+          <label for="query-input">IP 地址或 ASN</label>
+          <div class="search-shell">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input
+              id="query-input"
+              name="query"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="例如 8.8.8.8 或 AS15169"
+              aria-describedby="query-hint"
+            />
+            <button id="lookup-button" type="submit">
+              <span>开始查询</span>
+              <i data-lucide="arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="form-foot">
+            <p id="query-hint">留空查询当前网络出口 IP</p>
+            <div class="examples" aria-label="示例查询">
+              <span>试试</span>
+              <button type="button" data-query="8.8.8.8">8.8.8.8</button>
+              <button type="button" data-query="1.1.1.1">1.1.1.1</button>
+              <button type="button" data-query="AS15169">AS15169</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section id="status-region" class="status-region" aria-live="polite">
+        <div id="loading-state" class="loading-state">
+          <span class="scan-line" aria-hidden="true"></span>
+          <div class="loading-copy">
+            <i data-lucide="radio-tower" aria-hidden="true"></i>
+            <div>
+              <strong>正在定位网络节点</strong>
+              <span>正在读取地理位置、ASN 和安全信号</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="error-state" class="error-state" hidden>
+          <i data-lucide="circle-alert" aria-hidden="true"></i>
+          <div>
+            <strong id="error-title">查询失败</strong>
+            <p id="error-message">请检查输入后重试。</p>
+          </div>
+          <button id="retry-button" type="button">重新查询</button>
+        </div>
+      </section>
+
+      <div id="results" class="results" hidden>
+        <section class="identity-section" aria-labelledby="result-ip">
+          <div class="identity-main">
+            <div class="identity-label">
+              <span id="result-kind">IP ADDRESS</span>
+              <button id="copy-query" class="icon-button" type="button" title="复制查询值" aria-label="复制查询值">
+                <i data-lucide="copy" aria-hidden="true"></i>
+              </button>
+            </div>
+            <h2 id="result-ip">--</h2>
+            <p id="result-owner">--</p>
+          </div>
+          <div id="verdict" class="verdict verdict-safe">
+            <span class="verdict-mark"><i data-lucide="shield-check" aria-hidden="true"></i></span>
+            <div>
+              <span>综合信号</span>
+              <strong id="verdict-title">未发现高风险信号</strong>
+              <small id="verdict-note">基于接口返回标记</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="overview-grid" aria-label="查询概览">
+          <article class="fact fact-location">
+            <span>定位</span>
+            <strong id="summary-location">--</strong>
+            <small id="summary-country">--</small>
+          </article>
+          <article class="fact">
+            <span>自治系统</span>
+            <strong id="summary-asn">--</strong>
+            <small id="summary-route">--</small>
+          </article>
+          <article class="fact">
+            <span>网络类型</span>
+            <strong id="summary-type">--</strong>
+            <small id="summary-registry">--</small>
+          </article>
+          <article class="fact">
+            <span>本地时间</span>
+            <strong id="summary-time">--:--</strong>
+            <small id="summary-timezone">--</small>
+          </article>
+        </section>
+
+        <section class="workspace-grid">
+          <article class="map-panel panel">
+            <div class="panel-heading">
+              <div>
+                <span>GEOLOCATION</span>
+                <h3>地理位置</h3>
+              </div>
+              <a id="open-map" class="icon-button" href="#" target="_blank" rel="noreferrer" title="在地图中打开" aria-label="在地图中打开">
+                <i data-lucide="external-link" aria-hidden="true"></i>
+              </a>
+            </div>
+            <div id="map-wrap" class="map-wrap">
+              <iframe id="map-frame" title="IP 地理位置地图" loading="lazy"></iframe>
+              <div class="map-target" aria-hidden="true"><i></i><span></span></div>
+              <div class="coordinates">
+                <span>LAT <b id="latitude">--</b></span>
+                <span>LON <b id="longitude">--</b></span>
+                <span>精度 <b id="accuracy">--</b></span>
+              </div>
+            </div>
+            <div id="map-empty" class="map-empty" hidden>
+              <i data-lucide="map" aria-hidden="true"></i>
+              <span>该查询没有地理坐标</span>
+            </div>
+          </article>
+
+          <article class="signals-panel panel">
+            <div class="panel-heading">
+              <div>
+                <span>SECURITY FLAGS</span>
+                <h3>网络信号</h3>
+              </div>
+              <span id="signal-count" class="signal-count">0 / 9 命中</span>
+            </div>
+            <div id="signals-grid" class="signals-grid"></div>
+          </article>
+        </section>
+
+        <section class="details-section">
+          <div class="section-heading">
+            <div>
+              <span>OWNERSHIP & ROUTING</span>
+              <h3>网络归属</h3>
+            </div>
+            <button id="raw-toggle" class="secondary-button" type="button" aria-expanded="false">
+              <i data-lucide="braces" aria-hidden="true"></i>
+              <span id="raw-toggle-label">查看原始数据</span>
+            </button>
+          </div>
+
+          <div class="detail-columns">
+            <article class="detail-block">
+              <div class="detail-icon"><i data-lucide="building-2" aria-hidden="true"></i></div>
+              <h4>所属公司</h4>
+              <dl id="company-details"></dl>
+            </article>
+            <article class="detail-block">
+              <div class="detail-icon"><i data-lucide="network" aria-hidden="true"></i></div>
+              <h4>ASN 路由</h4>
+              <dl id="asn-details"></dl>
+            </article>
+            <article class="detail-block">
+              <div class="detail-icon"><i data-lucide="shield-alert" aria-hidden="true"></i></div>
+              <h4>滥用联系</h4>
+              <dl id="abuse-details"></dl>
+            </article>
+          </div>
+
+          <div id="raw-panel" class="raw-panel" hidden>
+            <div class="raw-heading">
+              <span>JSON RESPONSE</span>
+              <button id="copy-json" class="icon-button" type="button" title="复制 JSON" aria-label="复制 JSON">
+                <i data-lucide="copy" aria-hidden="true"></i>
+              </button>
+            </div>
+            <pre><code id="raw-json"></code></pre>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <span>数据由 <a href="https://ipapi.is/" target="_blank" rel="noreferrer">ipapi.is</a> 提供</span>
+      <span id="elapsed-time">-- ms</span>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden>已复制</div>
+
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
